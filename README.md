@@ -26,4 +26,14 @@ Open [http://localhost:8080](http://localhost:8080). Add `HERE_API_KEY` to `.env
 
 ## How it works
 
-![How Spotter picks a safer route](docs/spotter-flow.png)
+Spotter excludes routes with No Travel conditions, then prioritizes fewer Severe and High miles. When those exposures are equal, it balances distance against Moderate miles: one Moderate mile counts as 1.25 Low-risk miles. Travel time breaks remaining ties.
+
+```mermaid
+flowchart LR
+    A[Find truck routes] --> B[Score weather at arrival times]
+    B --> C[Exclude No Travel routes]
+    C --> D[Fewer Severe miles]
+    D --> E[Fewer High miles]
+    E --> F[Distance plus 25% of Moderate miles]
+    F --> G[Shorter travel time breaks ties]
+```

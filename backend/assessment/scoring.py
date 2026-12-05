@@ -65,4 +65,8 @@ def summarize_segments(segments: Iterable[tuple[float, int]]) -> dict:
 
 def rank_key(summary: dict, duration_seconds: float) -> tuple:
     miles = summary["_exactMiles"]
-    return (miles[3], miles[2], summary["_exactAverageRisk"], duration_seconds)
+    # Severe and High exposure remain safety priorities. Among routes with equal
+    # exposure to those risks, one Moderate mile costs 1.25 Low-risk miles.
+    # A small Moderate improvement therefore cannot justify a large detour.
+    adjusted_distance = sum(miles) + 0.25 * miles[1]
+    return (miles[3], miles[2], adjusted_distance, duration_seconds)

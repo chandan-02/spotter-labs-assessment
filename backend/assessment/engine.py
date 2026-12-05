@@ -150,15 +150,25 @@ def build_assessment(origin, destination, departure, load_lb, spacing_miles, rou
         winner_miles = winner["summary"]["milesByRisk"]
         recommendation = (
             f"{winner['name']} has {winner_miles['Severe']} Severe miles and "
-            f"{winner_miles['High']} High miles."
+            f"{winner_miles['High']} High miles across {winner['distanceMiles']} total miles "
+            f"({winner_miles['Moderate']} Moderate)."
         )
         if len(eligible) > 1:
             next_route = eligible[1]
             next_miles = next_route["summary"]["milesByRisk"]
             recommendation += (
                 f" {next_route['name']} has {next_miles['Severe']} Severe and "
-                f"{next_miles['High']} High miles."
+                f"{next_miles['High']} High miles across {next_route['distanceMiles']} total miles "
+                f"({next_miles['Moderate']} Moderate)."
             )
+            if (
+                winner["_rankSummary"]["_exactMiles"][3:5] == next_route["_rankSummary"]["_exactMiles"][3:5]
+                and winner["distanceMiles"] < next_route["distanceMiles"]
+                and winner_miles["Moderate"] > next_miles["Moderate"]
+            ):
+                saved = round(next_route["distanceMiles"] - winner["distanceMiles"], 1)
+                extra_moderate = round(winner_miles["Moderate"] - next_miles["Moderate"], 1)
+                recommendation += f" Choosing it saves {saved} miles despite {extra_moderate} additional Moderate miles."
         excluded = len(output_routes) - len(eligible)
         if excluded:
             recommendation += f" {excluded} route{'s' if excluded != 1 else ''} excluded for No Travel conditions."

@@ -52,7 +52,7 @@ class RiskRulesTests(SimpleTestCase):
 
 
 class RecommendationTests(SimpleTestCase):
-    def test_severe_then_high_then_average_then_time(self):
+    def test_severe_then_high_then_adjusted_distance_then_time(self):
         fast_risky = summarize_segments([(10, 3), (90, 0)])
         slow_safer = summarize_segments([(5, 3), (95, 2)])
         self.assertLess(rank_key(slow_safer, 99999), rank_key(fast_risky, 100))
@@ -64,6 +64,19 @@ class RecommendationTests(SimpleTestCase):
         higher_average = summarize_segments([(20, 1), (80, 0)])
         self.assertLess(rank_key(lower_average, 99999), rank_key(higher_average, 100))
         self.assertLess(rank_key(lower_average, 100), rank_key(lower_average, 200))
+
+    def test_small_moderate_improvement_does_not_justify_ten_mile_detour(self):
+        longer = summarize_segments([(30, 1), (80, 0)])
+        shorter = summarize_segments([(40, 1), (60, 0)])
+        self.assertLess(rank_key(shorter, 99999), rank_key(longer, 100))
+
+        much_less_moderate = summarize_segments([(10, 1), (100, 0)])
+        mostly_moderate = summarize_segments([(80, 1), (20, 0)])
+        self.assertLess(rank_key(much_less_moderate, 99999), rank_key(mostly_moderate, 100))
+
+        all_moderate_shorter = summarize_segments([(100, 1)])
+        all_moderate_longer = summarize_segments([(110, 1)])
+        self.assertLess(rank_key(all_moderate_shorter, 99999), rank_key(all_moderate_longer, 100))
 
     def test_demo_has_three_routes_and_safe_winner(self):
         result = build_demo()
@@ -132,6 +145,25 @@ class AssessmentScenarios(SimpleTestCase):
 
     def assess(self, routes, load, spacing=50):
         return build_assessment(self.origin, self.destination, self.departure, load, spacing, routes, demo=True)
+
+    @patch('assessment.engine._demo_weather')
+    def test_recommends_shorter_route_when_moderate_difference_is_small(self, weather):
+        weather.side_effect = lambda lat, lon, when: Weather(28, 0, 0) if (lat < 2 and lon < .19) or (lat > 2 and lon < .31) else Weather(10, 0, 0)
+        routes = []
+        for index, (lat, miles) in enumerate(((0, 110), (5, 100))):
+            routes.append({
+                'id': f'route-{index + 1}', 'distanceM': miles * METERS_PER_MILE,
+                'durationS': miles * 60,
+                'vertices': [
+                    {'lat': lat, 'lon': 0, 'distanceM': 0, 'durationS': 0},
+                    {'lat': lat, 'lon': 1, 'distanceM': miles * METERS_PER_MILE, 'durationS': miles * 60},
+                ],
+            })
+        result = self.assess(routes, 0, spacing=10)
+        self.assertEqual(result['routes'][0]['summary']['milesByRisk']['Moderate'], 30)
+        self.assertEqual(result['routes'][1]['summary']['milesByRisk']['Moderate'], 40)
+        self.assertEqual(result['recommendedRouteId'], 'route-2')
+        self.assertIn('Choosing it saves 10.0 miles despite 10.0 additional Moderate miles.', result['recommendation'])
 
     @patch('assessment.engine._demo_weather')
     def test_load_boundary_changes_recommendation(self, weather):

@@ -459,7 +459,10 @@ export default function App() {
   useEffect(() => {
     let active = true;
     Promise.all([
-      fetch(`${API}/api/health`).then((response) => response.json()),
+      fetch(`${API}/api/health`).then((response) => {
+        if (!response.ok) throw new Error("The API health check failed.");
+        return response.json();
+      }),
       fetch(`${API}/api/assessments/demo`).then((response) => {
         if (!response.ok) throw new Error("The sample trip could not load.");
         return response.json() as Promise<Assessment>;
@@ -473,7 +476,7 @@ export default function App() {
       .catch(() => {
         if (active)
           setError(
-            "The backend is unavailable. Start Django on port 8000, then refresh this page.",
+            "Trip data is unavailable. Please refresh and try again.",
           );
       });
     return () => {
@@ -900,7 +903,7 @@ export default function App() {
                   </span>
                   <strong>
                     {assessment.recommendedRouteId
-                      ? `${assessment.routes.find((route) => route.id === assessment.recommendedRouteId)?.name} is the safer choice`
+                      ? `${assessment.routes.find((route) => route.id === assessment.recommendedRouteId)?.name} is recommended`
                       : "No safe route to recommend"}
                   </strong>
                 </div>
