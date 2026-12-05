@@ -23,3 +23,7 @@ Open [http://localhost:8080](http://localhost:8080). Add `HERE_API_KEY` to `.env
 | POST | `/api/assessments` | Assesses live routes and forecast weather for a trip. Requires a HERE key. |
 
 `POST /api/assessments` accepts JSON with `origin`, `destination`, `departure` (ISO 8601, within the next 48 hours), `loadLb` (0–100,000), and optional `spacingMiles` (10, 25, or 50; default 25).
+
+## How it works
+
+![How Spotter picks a safer route](docs/spotter-flow.png)

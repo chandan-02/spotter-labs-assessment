@@ -16,5 +16,5 @@ services:
         condition: service_started
         restart: true
     ports:
-      - "127.0.0.1:${SPOTTER_PORT:-8080}:80"
+      - "0.0.0.0:${SPOTTER_PORT:-8080}:80"
     restart: unless-stopped
